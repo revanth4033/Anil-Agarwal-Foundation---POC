@@ -1427,14 +1427,17 @@ main section[id] { scroll-margin-top: 7rem; }
   background: var(--surface-sage);
 }
 
+/* Review (Dec 2026): the one deliberate exception to the shared H2 size.
+   The fixed heading steps back to 28px so the story that changes with the
+   cards (group name, text, figures) leads the column. */
 .people__title {
   margin: var(--gap-eyebrow) 0 0;
-  max-width: 46rem;
+  max-width: 26rem;
   color: var(--heading-ink);
   font-family: var(--font-editorial);
   font-weight: var(--font-weight-regular);
-  font-size: var(--section-title-size);
-  line-height: 1.1;
+  font-size: 1.75rem;                   /* 28px */
+  line-height: 1.2;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -1469,7 +1472,7 @@ main section[id] { scroll-margin-top: 7rem; }
 .aud__count {
   margin: 0 0 var(--space-3);
   color: #62676c;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;                 /* 13px */
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.12em;
   font-variant-numeric: tabular-nums;
@@ -1478,8 +1481,9 @@ main section[id] { scroll-margin-top: 7rem; }
   margin: 0;
   font-family: var(--font-editorial);
   font-weight: var(--font-weight-regular);
-  font-size: 1.75rem;                   /* 28px */
-  line-height: 1.15;
+  font-size: 2rem;                      /* 32px; 44px from 960px */
+  line-height: 1.1;
+  letter-spacing: -0.015em;
   color: var(--heading-ink);
 }
 .aud__facts {
@@ -1497,28 +1501,41 @@ main section[id] { scroll-margin-top: 7rem; }
 }
 .aud__text {
   margin: 0;
-  font-size: 1rem;                      /* 16px */
+  font-size: 1rem;                      /* 16px; 18px from 960px */
   font-weight: var(--font-weight-medium);
   line-height: 1.5;
   color: var(--text-body);
 }
+/* Each figure sits above its unit, three in a row */
 .aud__reach {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
   gap: var(--space-3) var(--space-6);
   margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
 }
-.aud__reach li { display: flex; align-items: baseline; gap: var(--space-2); }
+.aud__reach li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .aud__num {
   font-family: var(--font-editorial);
-  font-size: 2.25rem;                   /* 36px */
+  font-size: 2.75rem;                   /* 44px; 64px from 960px */
   line-height: 1;
+  letter-spacing: -0.01em;
   font-variant-numeric: lining-nums;
   color: var(--text-heading);
 }
 .aud__unit { font-size: 0.9375rem; font-weight: var(--font-weight-medium); color: var(--text-body); }
+
+/* The story leads the column on desktop (review, Dec 2026) */
+@media (min-width: 960px) {
+  .aud__name { font-size: 2.75rem; }    /* 44px: the longest name still fits one line */
+  .aud__facts { margin-top: var(--space-6); }
+  .aud__text { font-size: 1.125rem; }   /* 18px */
+  .aud__reach { column-gap: var(--space-8); margin-top: var(--space-7); }
+  .aud__num { font-size: 4rem; }        /* 64px */
+  .aud__unit { font-size: 1rem; }
+}
 
 .people__orbit { display: none; }
 
