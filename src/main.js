@@ -290,9 +290,14 @@
   // as its content and holds centred in the window, so the section keeps
   // normal spacing above and below. Desktop only (>= 960px) and only with
   // motion allowed; otherwise the plain photo-and-story rows stay.
+  // Review (Dec 2026): so the left column changes with the cards, each
+  // story's parts rise in a slight stagger as the cards turn (the cards
+  // travel upward too), and the reach figures count up the moment their
+  // card reaches the centre.
   function initPeople() {
-    var section = document.querySelector('[data-people]');
-    if (!section) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-people]'), initPeopleWheel);
+  }
+  function initPeopleWheel(section) {
     var driver = section.querySelector('.people__driver');
     var orbit = section.querySelector('.people__orbit');
     var stage = section.querySelector('.people__stage');
@@ -308,6 +313,9 @@
     var on = false;
     var ticking = false;
     var top = 0;                                         // where the stage holds, in CSS px
+    var active = -1;                                     // the group whose story shows
+    var seen = false;                                    // the stage has reached the window
+    var fmt = new Intl.NumberFormat('en-US');
 
     function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
     function smooth(x) { return x * x * (3 - 2 * x); }
@@ -388,10 +396,54 @@
         var d = t - i;
         var o = clamp(1 - Math.abs(d) * 2.2, 0, 1);   // out, then in: never two stories at once
         body.style.opacity = o.toFixed(3);
-        body.style.transform = 'translateY(' + (d * -24).toFixed(1) + 'px)';
+        // The parts rise with the cards, each a little further than the one above
+        Array.prototype.forEach.call(body.children, function (part, j) {
+          part.style.transform = 'translateY(' + (d * -(40 + j * 14)).toFixed(1) + 'px)';
+        });
         body.classList.toggle('is-away', o < 0.5);
       });
+      var now = Math.round(t);
+      if (seen && now !== active) { active = now; countUp(bodies[now]); }
     }
+
+    // The reach figures of a story count up from zero, once per arrival
+    function countUp(body) {
+      Array.prototype.forEach.call(body.querySelectorAll('.aud__num'), function (el) {
+        var final = el.getAttribute('data-final') || el.textContent;
+        var target = Number(final.replace(/[^0-9.]/g, ''));
+        el.setAttribute('data-final', final);
+        if (!target) return;
+        if (el._count) cancelAnimationFrame(el._count);
+        el.style.minWidth = '';
+        el.textContent = final;
+        el.style.display = 'inline-block';
+        el.style.minWidth = el.offsetWidth + 'px';   // nothing beside the figure moves while it counts
+        var start = null, dur = 1100;
+        function step(now) {
+          if (start === null) start = now;
+          var p = Math.min((now - start) / dur, 1);
+          var eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = p < 1 ? fmt.format(Math.round(target * eased)) : final;
+          el._count = p < 1 ? requestAnimationFrame(step) : 0;
+        }
+        el._count = requestAnimationFrame(step);
+      });
+    }
+    function settleFigures() {
+      Array.prototype.forEach.call(section.querySelectorAll('.aud__num[data-final]'), function (el) {
+        if (el._count) cancelAnimationFrame(el._count);
+        el._count = 0;
+        el.textContent = el.getAttribute('data-final');
+        el.style.display = ''; el.style.minWidth = '';
+      });
+    }
+
+    // The first count waits until the stage is properly in view
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting && !seen) { seen = true; request(); }
+      }, { threshold: 0.5 }).observe(stage);
+    } else seen = true;
     function request() { if (!ticking) { ticking = true; requestAnimationFrame(render); } }
 
     // Jump so that group i rests in the centre
@@ -420,6 +472,11 @@
           el.style.transform = ''; el.style.opacity = ''; el.style.zIndex = '';
           el.classList.remove('is-centre', 'is-away');
         });
+        bodies.forEach(function (body) {
+          Array.prototype.forEach.call(body.children, function (part) { part.style.transform = ''; });
+        });
+        settleFigures();
+        active = -1;
       }
       request();
     }
